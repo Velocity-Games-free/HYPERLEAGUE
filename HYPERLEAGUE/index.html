@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<body style="margin:0; background:black; color:white; overflow:hidden;">
+
+<canvas id="c" width="700" height="400"></canvas>
+
+<script>
+var c = document.getElementById("c");
+var ctx = c.getContext("2d");
+
+var W = c.width;
+var H = c.height;
+
+// stars
+var stars=[];
+for(var i=0;i<80;i++) stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2});
+
+// input
+var keys={};
+window.onkeydown=function(e){
+  if(e.key.startsWith("Arrow")) e.preventDefault();
+  keys[e.key]=true;
+};
+window.onkeyup=function(e){ keys[e.key]=false; };
+
+// player spawns
+var p1Spawn={x:100,y:H/2};
+var p2Spawn={x:W-100,y:H/2};
+
+// players
+var pr=18;
+var p1={x:p1Spawn.x,y:p1Spawn.y};
+var p2={x:p2Spawn.x,y:p2Spawn.y};
+
+// ball
+var bx=W/2, by=H/2;
+var bvx=0, bvy=0;
+var kickoff=true;
+
+// goals
+var goalTop=H/2-60;
+var goalBottom=H/2+60;
+
+// score
+var blue=0, orange=0;
+
+function hitPlayer(px,py,dir){
+  if(bx>px-pr && bx<px+pr && by>py-pr && by<py+pr){
+    if(kickoff){
+      kickoff=false;
+      bvx=dir*2;
+      bvy=0;
+    }else{
+      bvx=(bx-px)*0.25 + dir*2;
+      bvy=(by-py)*0.25;
+    }
+  }
+}
+
+function resetKickoff(){
+  bx=W/2; by=H/2;
+  bvx=0; bvy=0;
+  kickoff=true;
+
+  p1.x=p1Spawn.x; p1.y=p1Spawn.y;
+  p2.x=p2Spawn.x; p2.y=p2Spawn.y;
+}
+
+function loop(){
+  // background
+  ctx.fillStyle="#02030a";
+  ctx.fillRect(0,0,W,H);
+
+  ctx.fillStyle="white";
+  for(var i=0;i<stars.length;i++){
+    ctx.beginPath();
+    ctx.arc(stars[i].x,stars[i].y,stars[i].r,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  // input
+  if(keys["a"]) p1.x-=4;
+  if(keys["d"]) p1.x+=4;
+  if(keys["w"]) p1.y-=4;
+  if(keys["s"]) p1.y+=4;
+
+  if(keys["ArrowLeft"]) p2.x-=4;
+  if(keys["ArrowRight"]) p2.x+=4;
+  if(keys["ArrowUp"]) p2.y-=4;
+  if(keys["ArrowDown"]) p2.y+=4;
+
+  // move ball
+  if(!kickoff){
+    bx+=bvx;
+    by+=bvy;
+  }
+
+  // walls
+  if(by<10 || by>H-10) bvy*=-1;
+  if(bx<10 && (by<goalTop || by>goalBottom)) bvx=Math.abs(bvx);
+  if(bx>W-10 && (by<goalTop || by>goalBottom)) bvx=-Math.abs(bvx);
+
+  // collisions
+  hitPlayer(p1.x,p1.y,1);
+  hitPlayer(p2.x,p2.y,-1);
+
+  // scoring
+  if(bx<0 && by>goalTop && by<goalBottom){
+    orange++;
+    resetKickoff();
+  }
+  if(bx>W && by>goalTop && by<goalBottom){
+    blue++;
+    resetKickoff();
+  }
+
+  // arena
+  ctx.fillStyle="#333";
+  ctx.fillRect(0,0,W,10);
+  ctx.fillRect(0,H-10,W,10);
+
+  ctx.fillStyle="blue";
+  ctx.fillRect(0,goalTop,6,goalBottom-goalTop);
+  ctx.fillStyle="orange";
+  ctx.fillRect(W-6,goalTop,6,goalBottom-goalTop);
+
+  // players
+  ctx.beginPath();
+  ctx.arc(p1.x,p1.y,pr,0,Math.PI*2);
+  ctx.fillStyle="blue";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(p2.x,p2.y,pr,0,Math.PI*2);
+  ctx.fillStyle="orange";
+  ctx.fill();
+
+  // ball
+  ctx.beginPath();
+  ctx.arc(bx,by,8,0,Math.PI*2);
+  ctx.fillStyle="white";
+  ctx.fill();
+
+  // UI
+  ctx.font="24px Arial";
+  ctx.fillStyle="white";
+  ctx.fillText(blue+" : "+orange,W/2-20,30);
+
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
